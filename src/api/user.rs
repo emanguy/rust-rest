@@ -49,7 +49,7 @@ pub fn user_routes() -> Router<Arc<SharedData>> {
             ),
         )
         .route(
-            "/:user_id/tasks",
+            "/{user_id}/tasks",
             get(
                 async |State(app_data): AppState, Path(user_id): Path<i32>| {
                     let task_service = domain::todo::TaskService;
@@ -71,7 +71,7 @@ pub fn user_routes() -> Router<Arc<SharedData>> {
             ),
         )
         .route(
-            "/:user_id/tasks/:task_id",
+            "/{user_id}/tasks/{task_id}",
             get(
                 async |State(app_data): AppState, Path(path): Path<GetTaskPath>| {
                     let task_service = domain::todo::TaskService;
@@ -89,7 +89,7 @@ pub fn user_routes() -> Router<Arc<SharedData>> {
     path = "/users",
     tag = USER_API_GROUP,
     responses(
-        (status = 200, description = "User list successfully retrieved", body = Vec<TodoUser>),
+        (status = 200, description = "User list successfully retrieved", body = Vec<dto::user::TodoUser>),
         (status = 500, response = dto::err_resps::BasicError500)
     ),
 )]
@@ -121,14 +121,14 @@ async fn get_users(
     post,
     path = "/users",
     tag = USER_API_GROUP,
-    request_body = NewUser,
+    request_body = dto::user::NewUser,
     responses(
-        (status = 201, description = "User successfully created", body = InsertedUser),
+        (status = 201, description = "User successfully created", body = dto::user::InsertedUser),
         (status = 400, response = dto::err_resps::BasicError400Validation),
         (
             status = 409,
             description = "User with matching data already exists (error code `user_exists`)", 
-            body = BasicError,
+            body = dto::BasicError,
             example = json!({
                 "error_code": "user_exists",
                 "error_description": "A user with the same information already exists.",
@@ -217,11 +217,11 @@ fn handle_todo_task_err(err: TaskError) -> ErrorResponse {
         ("user_id" = i32, Path, description = "Which user to look up tasks for")
     ),
     responses(
-        (status = 200, description = "Task list successfully retrieved", body = Vec<TodoTask>),
+        (status = 200, description = "Task list successfully retrieved", body = Vec<dto::task::TodoTask>),
         (
             status = 404,
             description = "The requested user does not exist in the system (error code `no_matching_user`)",
-            body = BasicError,
+            body = dto::BasicError,
             example = json!({
                 "error_code": "no_matching_user",
                 "error_description": "No user exists in the system with the given id",
@@ -270,11 +270,11 @@ struct GetTaskPath {
         ("task_id" = i32, Path, description = "The task ID to retrieve from the user"),
     ),
     responses(
-        (status = 200, description = "Task successfully retrieved", body = TodoTask),
+        (status = 200, description = "Task successfully retrieved", body = dto::task::TodoTask),
         (
             status = 404,
             description = "Specified user or task does not exist",
-            body = BasicError,
+            body = dto::BasicError,
             examples(
                 ("No user" = (
                     summary = "User does not exist (error code no_matching_user)",
@@ -345,14 +345,14 @@ async fn get_task_for_user(
     params(
         ("user_id" = i32, Path, description = "The user to add a task for")
     ),
-    request_body = NewTask,
+    request_body = dto::task::NewTask,
     responses(
-        (status = 201, description = "Task successfully created", body = InsertedTask),
+        (status = 201, description = "Task successfully created", body = dto::task::InsertedTask),
         (status = 400, response = dto::err_resps::BasicError400Validation),
         (
             status = 404,
             description = "Specified user does not exist (error code `no_matching_user`)",
-            body = BasicError,
+            body = dto::BasicError,
             example = json!({
                 "error_code": "no_matching_user",
                 "error_description": "No user in the system matches the given ID.",

@@ -6,15 +6,15 @@ use opentelemetry::trace::TracerProvider;
 use opentelemetry::{KeyValue, global};
 use opentelemetry_http::HeaderExtractor;
 use opentelemetry_otlp::{MetricExporter, SpanExporter, WithExportConfig};
+use opentelemetry_sdk::Resource;
 use opentelemetry_sdk::metrics::{PeriodicReader, SdkMeterProvider};
 use opentelemetry_sdk::propagation::TraceContextPropagator;
 use opentelemetry_sdk::trace::Tracer;
-use opentelemetry_sdk::{Resource, runtime};
 use std::time::Duration;
 use tower::ServiceBuilder;
 use tower_http::trace::TraceLayer;
 use tracing::level_filters::LevelFilter;
-use tracing::{Span, debug, debug_span, field};
+use tracing::{Span, debug, debug_span, error, field};
 use tracing_opentelemetry::{MetricsLayer, OpenTelemetryLayer, OpenTelemetrySpanExt};
 use tracing_subscriber::{EnvFilter, prelude::*, registry};
 
@@ -43,9 +43,17 @@ where
                         response_status = field::Empty,
                     );
 
-                    req_span.set_parent(global::get_text_map_propagator(|propagator| {
-                        propagator.extract(&HeaderExtractor(request.headers()))
-                    }));
+                    let parent_prop_err =
+                        req_span.set_parent(global::get_text_map_propagator(|propagator| {
+                            propagator.extract(&HeaderExtractor(request.headers()))
+                        }));
+
+                    if let Err(prop_err) = parent_prop_err {
+                        error!(
+                            "Could not set external parent of span {:?}, {prop_err}",
+                            req_span.id()
+                        );
+                    }
 
                     req_span
                 })
@@ -74,16 +82,24 @@ pub fn init_exporters(otlp_traces_endpoint: &str, otlp_metrics_endpoint: &str) -
         .build()
         .expect("failed to build meter exporter");
 
-    let metrics_reader = PeriodicReader::builder(meter_export, runtime::Tokio).build();
+    let metrics_reader = PeriodicReader::builder(meter_export).build();
 
-    let trace_provider = opentelemetry_sdk::trace::TracerProvider::builder()
-        .with_batch_exporter(span_export, runtime::Tokio)
-        .with_resource(Resource::new([KeyValue::new("service.name", SERVICE_NAME)]))
+    let trace_provider = opentelemetry_sdk::trace::SdkTracerProvider::builder()
+        .with_batch_exporter(span_export)
+        .with_resource(
+            Resource::builder()
+                .with_attribute(KeyValue::new("service.name", SERVICE_NAME))
+                .build(),
+        )
         .build()
         .tracer(SERVICE_NAME);
     let meter_provider = SdkMeterProvider::builder()
         .with_reader(metrics_reader)
-        .with_resource(Resource::new([KeyValue::new("service.name", SERVICE_NAME)]))
+        .with_resource(
+            Resource::builder()
+                .with_attribute(KeyValue::new("service.name", SERVICE_NAME))
+                .build(),
+        )
         .build();
 
     OtelExporters {

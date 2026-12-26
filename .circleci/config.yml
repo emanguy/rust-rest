@@ -25,8 +25,8 @@ commands:
 jobs:
   build-and-test:
     docker:
-      - image: ghcr.io/emanguy/rust-ci:1.85-v1.0.0
-      - image: postgres:14-alpine
+      - image: ghcr.io/emanguy/rust-ci:1.100-v1.0.0
+      - image: postgres:19-alpine
         name: test-db
         environment:
           POSTGRES_PASSWORD: sample123
@@ -54,7 +54,7 @@ jobs:
 
   validate-quality:
     docker:
-      - image: ghcr.io/emanguy/rust-ci:1.85-v1.0.0
+      - image: ghcr.io/emanguy/rust-ci:1.100-v1.0.0
     environment:
       SQLX_OFFLINE: "true"
     steps:

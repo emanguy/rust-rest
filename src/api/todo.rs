@@ -21,7 +21,7 @@ pub const TASK_API_GROUP: &str = "Tasks";
 /// Creates a router for endpoints under the "/tasks" group of APIs
 pub fn task_routes() -> Router<Arc<SharedData>> {
     Router::new().route(
-        "/:task_id",
+        "/{task_id}",
         patch(
             async |State(app_state): AppState,
                    Path(task_id): Path<i32>,
@@ -51,7 +51,7 @@ pub fn task_routes() -> Router<Arc<SharedData>> {
     params(
         ("task_id" = i32, Path, description = "The ID of the task to update"),
     ),
-    request_body = UpdateTask,
+    request_body = dto::task::UpdateTask,
     responses(
         (status = 200, description = "Task successfully updated"),
         (status = 400, response = dto::err_resps::BasicError400Validation),

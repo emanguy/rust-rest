@@ -2,7 +2,7 @@ version: "3.0"
 
 services:
   postgres-db:
-    image: "postgres:14-alpine"
+    image: "postgres:19-alpine"
     environment:
       POSTGRES_PASSWORD: sample123
     ports:

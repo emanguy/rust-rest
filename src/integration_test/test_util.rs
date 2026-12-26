@@ -4,8 +4,9 @@ use crate::{SharedData, app_env, db};
 use axum::Router;
 use dotenv::dotenv;
 use lazy_static::lazy_static;
-use rand::{Rng, thread_rng};
-use sqlx::{Connection, PgConnection, Row};
+use rand::prelude::*;
+use rand::rng;
+use sqlx::{AssertSqlSafe, Connection, PgConnection, Row};
 use std::env;
 use std::sync::Arc;
 use tokio::sync::Mutex;
@@ -36,9 +37,8 @@ async fn clear_old_dbs(db_base_url: &str) {
     };
 
     for db in test_dbs {
-        let result = sqlx::query(format!("DROP DATABASE {}", db).as_str())
-            .execute(&mut conn)
-            .await;
+        let drop_query = AssertSqlSafe(format!("DROP DATABASE {}", db));
+        let result = sqlx::query(drop_query).execute(&mut conn).await;
         if result.is_err() {
             println!(
                 "Warning: failed to drop old test database {}, you may need to do it manually.",
@@ -59,8 +59,8 @@ async fn create_test_db(
     let mut conn = PgConnection::connect(db_base_url)
         .await
         .expect("Test failure - could not create initial connection to provision database.");
-    let mut rng = thread_rng();
-    let schema_id: i32 = rng.gen_range(10_000..99_999);
+    let mut rng = rng();
+    let schema_id: i32 = rng.random_range(10_000..99_999);
     let template_db_name = format!("test_db_{}", schema_id);
 
     if !*is_db_templatized {
@@ -71,9 +71,11 @@ async fn create_test_db(
         *is_db_templatized = true;
     }
 
-    sqlx::query(format!("CREATE DATABASE {} TEMPLATE postgres", template_db_name).as_str())
-        .execute(&mut conn)
-        .await?;
+    let create_db_query = AssertSqlSafe(format!(
+        "CREATE DATABASE {} TEMPLATE postgres",
+        template_db_name
+    ));
+    sqlx::query(create_db_query).execute(&mut conn).await?;
 
     Ok(template_db_name)
 }
