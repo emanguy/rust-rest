@@ -121,7 +121,7 @@ pub async fn prepare_application(routes: Router<Arc<SharedData>>) -> (Router, sq
     }
 
     let pg_connection_base_url = &config().test_database;
-    let db = prepare_db(&pg_connection_base_url).await;
+    let db = prepare_db(pg_connection_base_url).await;
     let app = routes.with_state(Arc::new(SharedData {
         ext_cxn: ExternalConnectivity::new(db.clone()),
     }));
