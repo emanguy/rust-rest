@@ -1,7 +1,7 @@
 use sqlx::PgConnection;
 
 use derive_more::{Display, Error};
-use std::fmt::Debug;
+use std::fmt::{Debug, Display};
 
 #[expect(dead_code)]
 /// TransactableExternalConnectivity represents an [ExternalConnectivity] that can initiate
@@ -82,6 +82,7 @@ where
 // Ret = "The success type returned from the passed async function"
 // Err = "The error type returned from the passed async function"
 #[tracing::instrument(name = "DB Transaction", skip(tx_origin, transaction_context))]
+#[allow(unused)]
 /// Accepts [tx_origin] which can start a database transaction. It then starts a transaction and
 /// invokes [transaction_context] with the started transaction. When [transaction_context] completes,
 /// the transaction handle passed to it is committed as long as [transaction_context] does not return

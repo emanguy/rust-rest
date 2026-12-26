@@ -1,7 +1,7 @@
-use crate::domain::Error;
 use crate::domain::user::driving_ports::CreateUserError;
 use crate::external_connections::ExternalConnectivity;
 use anyhow::Context;
+use derive_more::{Display, Error, From};
 use tracing::*;
 
 #[derive(PartialEq, Eq, Debug, Default)]
@@ -83,13 +83,13 @@ pub mod driving_ports {
     use super::*;
     use crate::external_connections::ExternalConnectivity;
 
-    #[derive(Debug, Error)]
+    #[derive(Debug, Display, Error, From)]
     /// Defines the set of reasons why a user would fail to be created
     pub enum CreateUserError {
-        #[error("The provided user already exists.")]
+        #[display("The provided user already exists.")]
         UserAlreadyExists,
-        #[error(transparent)]
-        PortError(#[from] anyhow::Error),
+        #[from]
+        PortError(anyhow::Error),
     }
 
     /// The driving port which exposes business logic involving users to driving adapters
@@ -133,14 +133,14 @@ pub mod driving_ports {
 /// Implementation of the driving port which allows driving adapters to access user business logic
 pub struct UserService;
 
-#[derive(Debug, Error)]
+#[derive(Debug, Display, Error, From)]
 /// Error which expresses problems that may occur when asserting a user exists
 pub(super) enum UserExistsErr {
-    #[error("user with ID {0} does not exist")]
-    UserDoesNotExist(i32),
+    #[display("user with ID {_0} does not exist")]
+    UserDoesNotExist(#[error(not(source))] i32),
 
-    #[error(transparent)]
-    PortError(#[from] anyhow::Error),
+    #[from]
+    PortError(anyhow::Error),
 }
 
 #[instrument(skip(external_cxn, user_detect))]

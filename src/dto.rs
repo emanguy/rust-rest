@@ -1,6 +1,7 @@
 use serde::Serialize;
+use std::borrow::Cow;
 use utoipa::openapi::{RefOr, Schema};
-use utoipa::{OpenApi, ToSchema, openapi};
+use utoipa::{OpenApi, PartialSchema, ToSchema, openapi};
 use validator::ValidationErrors;
 
 #[cfg(test)]
@@ -111,11 +112,14 @@ pub enum ExtraInfo {
 #[serde(transparent)]
 pub struct ValidationErrorSchema(pub ValidationErrors);
 
-impl<'schem> ToSchema<'schem> for ValidationErrorSchema {
-    fn schema() -> (&'schem str, RefOr<Schema>) {
-        (
-            "ValidationErrorSchema",
-            openapi::ObjectBuilder::new().into(),
-        )
+impl PartialSchema for ValidationErrorSchema {
+    fn schema() -> RefOr<Schema> {
+        openapi::ObjectBuilder::new().into()
+    }
+}
+
+impl ToSchema for ValidationErrorSchema {
+    fn name() -> Cow<'static, str> {
+        Cow::Borrowed("ValidationErrorSchema")
     }
 }
