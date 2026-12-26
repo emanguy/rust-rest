@@ -20,7 +20,8 @@ commands:
           key: debug-compile-{{ checksum "Cargo.lock" }}-<< parameters.cache_bust_version >>
           paths:
             - target/debug
-            - ~/.cargo
+            - /usr/local/cargo/registry
+            - /usr/local/cargo/git
 
 jobs:
   build-and-test:
@@ -59,6 +60,9 @@ jobs:
       SQLX_OFFLINE: "true"
     steps:
       - checkout
+      - restore_cache:
+          keys:
+            - debug-compile
       - rust/clippy:
           flags: --tests --features integration_test -- -D warnings
       - run:
