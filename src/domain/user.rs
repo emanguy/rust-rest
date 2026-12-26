@@ -82,7 +82,6 @@ pub struct CreateUser {
 pub mod driving_ports {
     use super::*;
     use crate::external_connections::ExternalConnectivity;
-    use derive_more::{Display, Error, From};
 
     #[derive(Debug, Display, Error, From)]
     /// Defines the set of reasons why a user would fail to be created
