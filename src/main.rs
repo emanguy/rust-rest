@@ -1,13 +1,11 @@
+use crate::config::config;
 use axum::Router;
 use axum::extract::State;
-use dotenv::dotenv;
-use std::env;
 use std::sync::Arc;
 use tokio::net::TcpListener;
 use tracing::*;
 
 mod api;
-mod app_env;
 mod db;
 mod domain;
 mod dto;
@@ -15,6 +13,7 @@ mod logging;
 mod persistence;
 mod routing_utils;
 
+mod config;
 mod external_connections;
 #[cfg(test)]
 mod integration_test;
@@ -29,20 +28,17 @@ type AppState = State<Arc<SharedData>>;
 
 #[tokio::main]
 async fn main() {
-    if dotenv().is_err() {
-        println!("Starting server without .env file.");
-    }
-    let span_url = env::var(app_env::OTEL_SPAN_EXPORT_URL)
-        .unwrap_or_else(|_| "http://localhost:4317".to_owned());
-    let metric_url = env::var(app_env::OTEL_METRIC_EXPORT_URL)
-        .unwrap_or_else(|_| "http://localhost:4317".to_owned());
+    let app_config = config();
+    println!("Configuration loaded: {app_config:#?}");
     logging::setup_logging_and_tracing(
-        logging::init_env_filter(),
-        Some(logging::init_exporters(&span_url, &metric_url)),
+        logging::init_env_filter(&app_config.log_level),
+        Some(logging::init_exporters(
+            &app_config.tracing.span_url,
+            &app_config.tracing.metric_url,
+        )),
     );
-    let db_url = env::var(app_env::DB_URL).expect("Could not get database URL from environment");
 
-    let sqlx_db_connection = db::connect_sqlx(&db_url).await;
+    let sqlx_db_connection = db::connect_sqlx(&app_config.database).await;
     let ext_cxn = persistence::ExternalConnectivity::new(sqlx_db_connection);
 
     let router = Router::new()

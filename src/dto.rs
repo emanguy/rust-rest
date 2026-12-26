@@ -30,6 +30,7 @@ use serde::Deserialize;
 /// Captures OpenAPI schemas and canned responses defined in the DTO module
 pub struct OpenApiSchemas;
 
+pub mod config;
 pub mod task;
 pub mod user;
 

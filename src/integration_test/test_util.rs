@@ -1,13 +1,13 @@
+use crate::config::config;
+use crate::domain::config::DatabaseConnection;
 use crate::logging::{init_env_filter, setup_logging_and_tracing};
 use crate::persistence::ExternalConnectivity;
-use crate::{SharedData, app_env, db};
+use crate::{SharedData, db};
 use axum::Router;
-use dotenv::dotenv;
 use lazy_static::lazy_static;
 use rand::prelude::*;
 use rand::rng;
 use sqlx::{AssertSqlSafe, Connection, PgConnection, Row};
-use std::env;
 use std::sync::Arc;
 use tokio::sync::Mutex;
 
@@ -18,8 +18,8 @@ lazy_static! {
 }
 
 /// Cleans old test databases from the DB from previous runs to keep them in check.
-async fn clear_old_dbs(db_base_url: &str) {
-    let mut conn = PgConnection::connect(db_base_url)
+async fn clear_old_dbs(db_connection: &DatabaseConnection) {
+    let mut conn = PgConnection::connect(db_connection.url().as_str())
         .await
         .expect("Test failure - could not create initial connection to provision database.");
     let test_dbs =
@@ -51,12 +51,12 @@ async fn clear_old_dbs(db_base_url: &str) {
 /// Creates a new test schema for a single test, using the "postgres" schema as a template which is unique to the test. Test schemas will always
 /// have the naming convention "test_db_#####", where "#####" is a random sequence of 5 numbers.
 async fn create_test_db(
-    db_base_url: &str,
+    db_connection: &DatabaseConnection,
     db_access_lock: &Mutex<bool>,
 ) -> Result<String, sqlx::Error> {
     let mut is_db_templatized = db_access_lock.lock().await;
 
-    let mut conn = PgConnection::connect(db_base_url)
+    let mut conn = PgConnection::connect(db_connection.url().as_str())
         .await
         .expect("Test failure - could not create initial connection to provision database.");
     let mut rng = rng();
@@ -82,19 +82,19 @@ async fn create_test_db(
 
 /// Creates a temp schema for a test by using the "postgres" default table's content as a template
 /// when creating a new schema.
-async fn prepare_db(pg_connection_base_url: &str) -> sqlx::PgPool {
+async fn prepare_db(db_connection: &DatabaseConnection) -> sqlx::PgPool {
     // I need to create individual connections here because I need exclusive database access in order to convert a schema to a template schema
     let test_db = {
         {
             let mut db_cleaned_state = DB_CLEANED.lock().await;
             if !*db_cleaned_state {
-                clear_old_dbs(pg_connection_base_url).await;
+                clear_old_dbs(db_connection).await;
 
                 *db_cleaned_state = true;
             }
         }
 
-        let test_db = create_test_db(pg_connection_base_url, &DB_TEMPLATIZED).await;
+        let test_db = create_test_db(db_connection, &DB_TEMPLATIZED).await;
 
         match test_db {
             Ok(tdb) => tdb,
@@ -102,36 +102,26 @@ async fn prepare_db(pg_connection_base_url: &str) -> sqlx::PgPool {
         }
     };
 
-    db::connect_sqlx(format!("{}/{}", pg_connection_base_url, test_db).as_str()).await
+    let database = db_connection.clone().with_schema(&test_db);
+    db::connect_sqlx(&database).await
 }
 
 /// Prepares a database-connected application for integration tests, attaching routes via the provided
 /// Axum router. This function returns both the database pool and a prepared application instance
 /// which can handle requests based on the registered routes passed to the function.
-///
-/// Expects that the [TEST_DB_URL](app_env::test::TEST_DB_URL) environment variable is populated.
 pub async fn prepare_application(routes: Router<Arc<SharedData>>) -> (Router, sqlx::PgPool) {
     // As soon as we're done configuring the logger we can release the mutex
     {
         let mut mutex_handle = LOGGER_INITIALIZED.lock().await;
         if !*mutex_handle {
-            if dotenv().is_err() {
-                println!("Test is running without .env file.");
-            }
-            setup_logging_and_tracing(init_env_filter(), None);
+            setup_logging_and_tracing(init_env_filter(&config().log_level), None);
 
             *mutex_handle = true;
         }
     }
 
-    let pg_connection_base_url = env::var(app_env::test::TEST_DB_URL).unwrap_or_else(|_| {
-        panic!(
-            "You must provide the {} environment variable as the base postgres connection string",
-            app_env::test::TEST_DB_URL
-        )
-    });
-
-    let db = prepare_db(pg_connection_base_url.as_str()).await;
+    let pg_connection_base_url = &config().test_database;
+    let db = prepare_db(&pg_connection_base_url).await;
     let app = routes.with_state(Arc::new(SharedData {
         ext_cxn: ExternalConnectivity::new(db.clone()),
     }));

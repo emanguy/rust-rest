@@ -10,6 +10,9 @@ at the levels provided by the facade by invoking the provided macros
 
 Code for setting up OpenTelemetry can be found in the [logging.rs](../src/logging.rs) file. This template uses
 the environment variables `OTEL_SPAN_EXPORT_URL` and `OTEL_METRIC_EXPORT_URL` to determine where to send logs, traces, and metrics.
+
+TODO: Update this config reference
+
 These variables are not required, and the default behavior is documented in [app_env.rs](../src/app_env.rs).
 
 Since OpenTelemetry is already integrated into the app, you can take advantage of the ability to record the latency

@@ -1,0 +1,29 @@
+# Can set the log level here. Uses env_logger syntax: https://docs.rs/env_logger/latest/env_logger/#enabling-logging
+# log_level = "info"
+
+# Set to "true" if you want to log sensitive values. Don't enable
+# this in production!
+#
+# log_sensitive = true
+
+[database]
+username = "postgres"
+password = "sample123"
+host = "127.0.0.1"
+schema = "postgres"
+
+# These are the defaults for these values. Uncomment them if you
+# need traces/metrics sent to different locations.
+#
+# [tracing]
+# span_url = "http://localhost:4317"
+# metric_url = "http://localhost:4317"
+
+# Provide information about how to connect to the test DB if it's
+# different from the standard database URL. Tests fall back to the
+# "database" section if this is not provided.
+#
+# [test_database]
+# username =
+# password =
+# host =

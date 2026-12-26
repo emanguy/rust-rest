@@ -8,6 +8,7 @@ environment variables.
 
 Here's an example of how these environment variables might be defined:
 
+TODO: update this reference
 ```rust
 // in app_env.rs
 

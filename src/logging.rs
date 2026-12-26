@@ -1,4 +1,3 @@
-use crate::app_env;
 use axum::Router;
 use axum::body::Body;
 use axum::http::{Request, Response};
@@ -108,14 +107,13 @@ pub fn init_exporters(otlp_traces_endpoint: &str, otlp_metrics_endpoint: &str) -
     }
 }
 
-/// Constructs a filter which uses [app_env::LOG_LEVEL] to configure per-module logging. Filters
-/// to the "info" level by default.
-pub fn init_env_filter() -> EnvFilter {
+/// Constructs a filter which uses the given log level string to configure per-module logging. Uses
+/// [env_logger syntax](https://docs.rs/env_logger/latest/env_logger/#enabling-logging)
+/// for the string from the environment.
+pub fn init_env_filter(log_level_str: &str) -> EnvFilter {
     EnvFilter::builder()
-        .with_default_directive(LevelFilter::INFO.into())
-        .with_env_var(app_env::LOG_LEVEL)
-        .from_env()
-        .expect("building the logging filter failed")
+        .parse(log_level_str)
+        .expect("Failed to parse log level string")
 }
 
 /// Sets up the global logging and tracing sinks. All logs and metrics at the "debug" level and above
