@@ -48,8 +48,7 @@ jobs:
               sleep 5
             done
             echo "Migrations complete!"
-      - rust_build:
-          cache_bust_version: v2
+      - rust_build
       - run:
           name: "Run tests"
           command: cargo test --features integration_test
